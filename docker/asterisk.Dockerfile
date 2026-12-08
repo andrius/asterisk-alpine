@@ -6,7 +6,7 @@
 # runtime container (compose profile `runtime`, `make test-asterisk`), not a
 # test of our output. To exercise a package built here, use `make test-<line>`,
 # which installs from the local repository via docker/test.Dockerfile.
-FROM alpine:3.24
+FROM alpine:3.25
 
 RUN apk add --no-cache \
     asterisk \

@@ -1,7 +1,7 @@
 # Asterisk Alpine Linux Buildchain
 
 Signed Alpine Linux **apk packages for multiple Asterisk versions**, built from
-official Alpine APKBUILDs on Alpine 3.24 and published as a ready-to-use apk
+official Alpine APKBUILDs on Alpine 3.25 and published as a ready-to-use apk
 repository on **[Cloudsmith](https://cloudsmith.io/~asterisk/repos/alpine/)**
 (`asterisk/alpine`).
 
@@ -30,7 +30,7 @@ wget -O /etc/apk/keys/alpine@asterisk-25B0C9A992BE0CEF.rsa.pub \
   https://dl.cloudsmith.io/public/asterisk/alpine/cfg/rsa/rsa.25B0C9A992BE0CEF.key
 
 # 2. Add the repo under a pin tag (see "Avoiding conflicts" below)
-echo "@andrius-asterisk https://dl.cloudsmith.io/public/asterisk/alpine/alpine/v3.24/main" \
+echo "@andrius-asterisk https://dl.cloudsmith.io/public/asterisk/alpine/alpine/v3.25/main" \
   >> /etc/apk/repositories
 
 # 3. Install the line you want, pinned to this repo
@@ -104,10 +104,10 @@ Ready-to-build images live in [`examples/`](examples/):
 A minimal image is just:
 
 ```dockerfile
-FROM alpine:3.24
+FROM alpine:3.25
 ADD https://dl.cloudsmith.io/public/asterisk/alpine/cfg/rsa/rsa.25B0C9A992BE0CEF.key \
     /etc/apk/keys/alpine@asterisk-25B0C9A992BE0CEF.rsa.pub
-RUN echo "@andrius-asterisk https://dl.cloudsmith.io/public/asterisk/alpine/alpine/v3.24/main" >> /etc/apk/repositories \
+RUN echo "@andrius-asterisk https://dl.cloudsmith.io/public/asterisk/alpine/alpine/v3.25/main" >> /etc/apk/repositories \
  && apk add --no-cache "asterisk@andrius-asterisk=~23" "asterisk-sample-config@andrius-asterisk=~23"
 CMD ["asterisk", "-fvvv"]
 ```

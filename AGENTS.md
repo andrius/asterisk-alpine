@@ -25,8 +25,10 @@ from ten independent APKBUILD directories under `packages/`:
 | `1.6` | 1.6.2.24 | ancient | x86_64 |
 | `git` | 24.0.0_git<date> | master snapshot (best-effort) | x86_64, aarch64 |
 
-Base is **Alpine 3.24** (`ALPINE_VERSION ?= v3.24`). The newest lines (22, 23,
-git) are additionally built against **Alpine edge** as a canary.
+Base is **Alpine 3.25** (`ALPINE_VERSION` defaults to `STABLE` from
+`buildchain/alpine-bases.env`); `v3.24` is still built and published during the
+overlap window (`PREVIOUS`). The newest lines (22, 23, git) are additionally
+built against **Alpine edge** as a canary.
 
 > Each line is self-contained: its own `APKBUILD`, its own musl patch set, its
 > own subpackage split. Patch drift between lines is expected and normal - do
@@ -53,7 +55,7 @@ Alpine builder containers; nothing is compiled on the host.
 3. **Signing.** `abuild` signs with the RSA key in `keys/` (`make init-keys`
    generates it). `keys/*.rsa` is gitignored - never commit a private key.
 
-4. **Local repository** (`repository/v3.24/main/<arch>/` plus `noarch/`).
+4. **Local repository** (`repository/v3.25/main/<arch>/` plus `noarch/`).
    `apk` 3.x fetches noarch packages from `<repo>/noarch/`, so that tree must
    exist or noarch installs 404.
 
@@ -112,7 +114,7 @@ make test-all           # smoke-test every green line
 make build-23 ALPINE_VERSION=edge
 ```
 
-`ALPINE_VERSION` selects the repo dir (`v3.24` or `edge`) and the image tag.
+`ALPINE_VERSION` selects the repo dir (`v3.25` or `edge`) and the image tag.
 
 ### Keys, index, cleanup
 
@@ -148,7 +150,8 @@ exists because it predates them.
 Packages are published to **Cloudsmith** (`asterisk/alpine`) by GitHub Actions -
 the local `make` flow only produces a local `repository/` tree.
 
-- `ci.yml` - stable, `alpine_version: v3.24`. Modern tier on push/PR; full tier
+- `ci.yml` - reads publish bases (`STABLE` / `PREVIOUS`) from
+  `buildchain/alpine-bases.env`. Modern tier on push/PR; full tier
   weekly (Mon) and on dispatch. Ancient 1.6/1.8 gate every run (x86_64).
 - `build-edge.yml` - `alpine_version: edge`, weekly canary, `allow_fail`.
 - `build-git-daily.yml` - daily; skips when upstream `master` still matches the
@@ -157,8 +160,8 @@ the local `make` flow only produces a local `repository/` tree.
 - `_build.yml` / `_publish.yml` - reusable workflows both callers share.
 
 Cloudsmith owns indexing, signing (its own key, fingerprint
-`25B0C9A992BE0CEF`), CDN and retention. Distributions: `alpine/v3.24` and
-`alpine/edge`. Publishing uses `--republish`; without it, re-runs create failed
+`25B0C9A992BE0CEF`), CDN and retention. Distributions: `alpine/v3.25`,
+`alpine/v3.24` and `alpine/edge`. Publishing uses `--republish`; without it, re-runs create failed
 duplicate uploads that shadow the completed copies and every download 404s.
 
 > GitHub Pages (`apk.andrius.mobi`, `abuild`-signed) was the previous registry;
@@ -239,6 +242,6 @@ no separate subpackage.
 - **"abuild refuses to run as root"** - use the compose services; they already
   run as `builder`.
 - **Permission denied on scripts** - `chmod +x scripts/*.sh`.
-- **No packages produced** - check `repository/v3.24/main/<arch>/`, then the
+- **No packages produced** - check `repository/v3.25/main/<arch>/`, then the
   build log for compile errors.
 - **noarch package 404s** - the `noarch/` tree wasn't published.

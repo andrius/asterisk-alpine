@@ -3,7 +3,7 @@
 # Runs as the test container's entrypoint. Exits 0 on success, non-zero on fail.
 #
 # Mounts expected at run time:
-#   /repo   -> repository/v3.24/main   (the APK tree + APKINDEX)
+#   /repo   -> repository/v3.25/main   (the APK tree + APKINDEX)
 #   /keys   -> keys                    (public key)
 #
 # Env:

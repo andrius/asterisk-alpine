@@ -26,15 +26,17 @@ else
   SMOKE_LEVEL := full
 endif
 
-# --- Alpine base (3.24 stable, or edge canary) -------------------------------
-# ALPINE_VERSION is the repo-dir form (v3.24 or edge); the Docker image tag is
-# the same with a leading "v" stripped. Edge appends "-edge" to the builder and
-# test-image names so the 3.24 and edge trees coexist. Default: stable 3.24.
+# --- Alpine base (stable from buildchain/alpine-bases.env, or edge canary) ---
+# ALPINE_VERSION is the repo-dir form (e.g. v3.25 or edge); the Docker image tag
+# is the same with a leading "v" stripped. Edge appends "-edge" to the builder
+# and test-image names so the stable and edge trees coexist. Default: STABLE
+# from buildchain/alpine-bases.env.
 # ALPINE_TAG is exported: docker-compose.yml interpolates it into every builder
 # service's ALPINE_VERSION build-arg, so `ALPINE_VERSION=v3.25 make build-23`
 # (the discover-alpine validate path) builds the BUILDER on 3.25 too - the
 # per-service literals used to pin it to 3.24 no matter what the env said.
-ALPINE_VERSION ?= v3.24
+include buildchain/alpine-bases.env
+ALPINE_VERSION ?= $(STABLE)
 ALPINE_TAG := $(ALPINE_VERSION:v%=%)
 export ALPINE_TAG
 ifeq ($(ALPINE_VERSION),edge)
@@ -63,10 +65,10 @@ help:
 	@echo "========================================================="
 	@echo ""
 	@echo "Build a single Asterisk line:"
-	@echo "  make build-22        Asterisk $(call pkgver-of,22) (LTS)      on Alpine 3.24"
-	@echo "  make build-23        Asterisk $(call pkgver-of,23) (current) on Alpine 3.24"
-	@echo "  make build-24        Asterisk $(call pkgver-of,24) (next LTS, release candidates until GA) on Alpine 3.24"
-	@echo "  make build-20        Asterisk $(call pkgver-of,20) (LTS)     on Alpine 3.24"
+	@echo "  make build-22        Asterisk $(call pkgver-of,22) (LTS)      on Alpine $(ALPINE_VERSION)"
+	@echo "  make build-23        Asterisk $(call pkgver-of,23) (current) on Alpine $(ALPINE_VERSION)"
+	@echo "  make build-24        Asterisk $(call pkgver-of,24) (next LTS, release candidates until GA) on Alpine $(ALPINE_VERSION)"
+	@echo "  make build-20        Asterisk $(call pkgver-of,20) (LTS)     on Alpine $(ALPINE_VERSION)"
 	@echo ""
 	@echo "Build a tier:"
 	@echo "  make build-modern    20 + 22 + 22-cert + 23 + 24 (fast)"
@@ -74,15 +76,15 @@ help:
 	@echo "  make build-all       alias for build-full"
 	@echo ""
 	@echo "Build a single line (per-line targets):"
-	@echo "  make build-16        Asterisk $(call pkgver-of,16) on Alpine 3.24"
-	@echo "  make build-18        Asterisk $(call pkgver-of,18) on Alpine 3.24"
-	@echo "  make build-22-cert   Asterisk $(call pkgver-of,22-cert) (certified) on Alpine 3.24"
-	@echo "  make build-git       Asterisk master snapshot on Alpine 3.24"
+	@echo "  make build-16        Asterisk $(call pkgver-of,16) on Alpine $(ALPINE_VERSION)"
+	@echo "  make build-18        Asterisk $(call pkgver-of,18) on Alpine $(ALPINE_VERSION)"
+	@echo "  make build-22-cert   Asterisk $(call pkgver-of,22-cert) (certified) on Alpine $(ALPINE_VERSION)"
+	@echo "  make build-git       Asterisk master snapshot on Alpine $(ALPINE_VERSION)"
 	@echo "  make build-14        Asterisk $(call pkgver-of,14) (frontier, builds green)"
 	@echo "  make build-1.8 build-1.6   ancient lines (x86_64 only)"
 	@echo ""
 	@echo "Republish the repo index after builds:"
-	@echo "  make repo-index-22   index the v3.24/main/x86_64 tree"
+	@echo "  make repo-index-22   index the $(ALPINE_VERSION)/main/$(ARCH) tree"
 	@echo ""
 	@echo "Inspect / develop:"
 	@echo "  make list            show the build matrix from buildchain/versions.mk"
@@ -118,7 +120,7 @@ init-keys:
 		echo "✅ Keys already exist"; \
 	fi
 
-# --- Asterisk 22.x (LTS) on Alpine 3.24 ---
+# --- Asterisk 22.x (LTS) ---
 build-22: init-keys
 	@echo "Building Asterisk $(call pkgver-of,22) on Alpine $(ALPINE_VERSION)..."
 	@chmod +x scripts/build.sh
@@ -134,7 +136,7 @@ shell-22:
 validate-22:
 	docker compose run --rm builder-22 sh -c "cd /home/builder/main/asterisk && abuild sanitycheck"
 
-# --- Asterisk 23.x (current) on Alpine 3.24 ---
+# --- Asterisk 23.x (current) ---
 build-23: init-keys
 	@echo "Building Asterisk $(call pkgver-of,23) on Alpine $(ALPINE_VERSION)..."
 	@chmod +x scripts/build.sh
@@ -150,7 +152,7 @@ shell-23:
 validate-23:
 	docker compose run --rm builder-23 sh -c "cd /home/builder/main/asterisk && abuild sanitycheck"
 
-# --- Asterisk 24.x (next LTS; release candidates until GA) on Alpine 3.24 ---
+# --- Asterisk 24.x (next LTS; release candidates until GA) ---
 build-24: init-keys
 	@echo "Building Asterisk $(call pkgver-of,24) on Alpine $(ALPINE_VERSION)..."
 	@chmod +x scripts/build.sh
@@ -166,7 +168,7 @@ shell-24:
 validate-24:
 	docker compose run --rm builder-24 sh -c "cd /home/builder/main/asterisk && abuild sanitycheck"
 
-# --- Green lines (14/16/18/20/22-cert/1.6/1.8) on Alpine 3.24 ---
+# --- Green lines (14/16/18/20/22-cert/1.6/1.8) ---
 build-20 build-18 build-16 build-22-cert build-14 build-1.8 build-1.6: init-keys
 	@echo "Building Asterisk line $(@:build-%=%) on Alpine $(ALPINE_VERSION)..."
 	@chmod +x scripts/build.sh scripts/build-repo-index.sh
@@ -204,7 +206,7 @@ repo-index-22:
 	@echo "✅ $(ALPINE_VERSION) repo index created"
 
 # ============================================================================
-# Single-line convenience path (one line end to end; default 20 on 3.24)
+# Single-line convenience path (one line end to end; default 20)
 # ============================================================================
 
 # --- Single-line convenience path --------------------------------------------
