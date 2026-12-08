@@ -40,6 +40,12 @@ jobs:
       publish_bases: ${{ steps.pick.outputs.publish_bases }}
     steps:
       - uses: actions/checkout@v7
+      - name: Workflow-run scripts are executable in git
+        run: |
+          # A 100644 ./scripts/x.sh only fails when its step first fires (exit 126):
+          # check-alpine-readiness.sh broke discover-alpine on the first real Alpine release.
+          bad=$(grep -ohE '\./scripts/[A-Za-z0-9_.-]+\.sh' .github/workflows/*.yml | sort -u | sed 's|^\./||' | xargs git ls-files -s | awk '$1 != "100755" {print $4}')
+          [ -z "$bad" ] || { echo "::error::not executable in git (git update-index --chmod=+x): $bad"; exit 1; }
       - id: pick
         run: |
           # Alpine bases come from a single source of truth so the matrix, the
