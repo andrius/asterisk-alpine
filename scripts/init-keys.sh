@@ -49,7 +49,7 @@ if [ ! -f "$KEYS_DIR/abuild.conf" ]; then
 PACKAGER_PRIVKEY="/home/builder/.abuild/$KEY_NAME"
 MAINTAINER="Andrius Kairiukstis <k@c0.lt>"
 # Output to <repo>/v<alpine>/main/<arch>/ so versions coexist by repo path.
-REPODEST="/home/builder/packages/v3.24"
+REPODEST="/home/builder/packages/v3.25"
 EOF
     echo "Created $KEYS_DIR/abuild.conf"
 else

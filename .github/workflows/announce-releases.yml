@@ -114,7 +114,7 @@ jobs:
           Versions:
           ${VERSION_LIST}
 
-          Alpine 3.24 repo: https://dl.cloudsmith.io/public/asterisk/alpine/alpine/v3.24/main
+          Alpine 3.25 repo: https://dl.cloudsmith.io/public/asterisk/alpine/alpine/v3.25/main
           Install: apk add asterisk@andrius-asterisk
           Setup: https://github.com/${REPO}#readme
           "

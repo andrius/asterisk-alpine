@@ -19,7 +19,7 @@ docker run --rm -it asterisk-23        # foreground console
 ## Avoiding conflicts with Alpine's asterisk
 
 Alpine Linux ships its **own** `asterisk` package in the always-enabled `main`
-repository (Alpine 3.24 = `asterisk-22.9.0`). Because our packages use the same
+repository (for example, `asterisk-22.9.0`). Because our packages use the same
 names, apk sees several candidates for `asterisk` at once:
 
 ```
@@ -39,7 +39,7 @@ give our repo a **tag** and reference it explicitly.
 
 ```sh
 # 1. tag the repo (any name; we use "andrius-asterisk")
-echo "@andrius-asterisk https://dl.cloudsmith.io/public/asterisk/alpine/alpine/v3.24/main" >> /etc/apk/repositories
+echo "@andrius-asterisk https://dl.cloudsmith.io/public/asterisk/alpine/alpine/v3.25/main" >> /etc/apk/repositories
 
 # 2. install with the tag -> apk can only take asterisk from our repo
 apk add "asterisk@andrius-asterisk=~23"       # 23.x  (current)

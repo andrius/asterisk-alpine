@@ -2,7 +2,7 @@ name: publish
 
 # Cloudsmith-only publisher: download the built APKs and push them to the
 # Open-Source Cloudsmith repo asterisk/alpine as Alpine distribution
-# alpine/$ALPINE_VERSION (v3.24 or edge). Cloudsmith owns indexing, signing,
+# alpine/$ALPINE_VERSION (e.g. v3.25, v3.24 or edge). Cloudsmith owns indexing, signing,
 # CDN and retention - so there is no APKINDEX build, no signing key, and no
 # GitHub Pages deploy.
 
@@ -10,9 +10,8 @@ on:
   workflow_call:
     inputs:
       alpine_version:
-        required: false
+        required: true
         type: string
-        default: 'v3.24'
     secrets:
       CLOUDSMITH_API_KEY:
         required: true
@@ -46,7 +45,7 @@ jobs:
       - name: Push APKs to Cloudsmith (alpine/${{ inputs.alpine_version }})
         run: |
           pipx install cloudsmith-cli >/dev/null
-          # ALPINE_VERSION is 'v3.24' or 'edge' and maps 1:1 to the Cloudsmith
+          # ALPINE_VERSION (e.g. 'v3.25', 'v3.24' or 'edge') maps 1:1 to the Cloudsmith
           # Alpine release, so the distribution path is alpine/$ALPINE_VERSION.
           dist="alpine/$ALPINE_VERSION"
 

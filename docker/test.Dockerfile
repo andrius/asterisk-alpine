@@ -2,8 +2,8 @@
 # and verifies it runs + reports the right version + loads key modules.
 # Build args:
 #   ASTERISK_VERSION  e.g. 22.10.1   (must match a pkgver in the repo)
-#   ALPINE_VERSION    e.g. 3.24
-ARG ALPINE_VERSION=3.24
+#   ALPINE_VERSION    e.g. 3.25
+ARG ALPINE_VERSION=3.25
 FROM alpine:${ALPINE_VERSION}
 
 ARG ASTERISK_VERSION=22.10.1

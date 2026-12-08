@@ -1,8 +1,9 @@
 name: build-git-daily
 
-# Daily build of the Asterisk master ("git") snapshot for Alpine 3.24, SKIPPED
-# when upstream master is unchanged since the last build. Implements #4
-# (Stage 2) on the reusable-workflow foundation: calls _build.yml + _publish.yml.
+# Daily build of the Asterisk master ("git") snapshot on the stable Alpine base
+# (from buildchain/alpine-bases.env), SKIPPED when upstream master is unchanged
+# since the last build. Implements #4 (Stage 2) on the reusable-workflow
+# foundation: calls _build.yml + _publish.yml.
 # _publish.yml prunes older _git snapshots from this distribution after pushing
 # (keep newest; scripts/prune-git-snapshots.sh), so snapshots do not accumulate.
 # The new pin (_gitrev/pkgver/sha512sums) is committed back to main as the skip
@@ -26,8 +27,15 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       skip: ${{ steps.c.outputs.skip }}
+      alpine_version: ${{ steps.base.outputs.stable }}
     steps:
       - uses: actions/checkout@v7
+      - name: Resolve stable base
+        id: base
+        run: |
+          . ./buildchain/alpine-bases.env
+          [ -n "$STABLE" ] || { echo "::error::STABLE not set in alpine-bases.env"; exit 1; }
+          echo "stable=$STABLE" >> "$GITHUB_OUTPUT"
       - id: c
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
@@ -59,12 +67,15 @@ jobs:
       runner: ${{ matrix.runner }}
       platform: ''
       allow_fail: true       # master is volatile; a broken leg is red but does not fail the run
+      alpine_version: ${{ needs.skip-check.outputs.alpine_version }}
     secrets: inherit
 
   publish:
     needs: [skip-check, build]
     if: needs.skip-check.outputs.skip != 'true'
     uses: ./.github/workflows/_publish.yml
+    with:
+      alpine_version: ${{ needs.skip-check.outputs.alpine_version }}
     secrets: inherit
 
   commit-pin:

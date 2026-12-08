@@ -25,9 +25,8 @@ on:
         type: boolean
         default: false
       alpine_version:
-        required: false
+        required: true
         type: string
-        default: 'v3.24'
     secrets:
       ABUILD_PRIVATE_KEY:
         required: true
