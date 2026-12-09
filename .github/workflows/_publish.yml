@@ -181,9 +181,8 @@ jobs:
           # The published distribution alpine/$ALPINE_VERSION maps 1:1 to the
           # alpine image tag (v3.25 -> 3.25, edge -> edge).
           case "$ALPINE_VERSION" in
-            v3.25) image=alpine:3.25 ;;
-            v3.24) image=alpine:3.24 ;;
-            edge)  image=alpine:edge ;;
+            v3.*) image="alpine:${ALPINE_VERSION#v}" ;;
+            edge) image=alpine:edge ;;
             *) echo "::error::unknown distribution: $ALPINE_VERSION"; exit 1 ;;
           esac
 
@@ -195,8 +194,10 @@ jobs:
           cp buildchain/index-sentinel/APKBUILD "$work/apkbuild/APKBUILD"
 
           # Install the real signing key on the host, wipe it when the step
-          # ends (also on failure).
-          cleanup_keys() { rm -rf "$work/keys"; }
+          # ends (also on failure). sudo: the container chowns the mount to
+          # builder:abuild (uid 1000), which the runner user (uid 1001) cannot
+          # unlink from.
+          cleanup_keys() { sudo rm -rf "$work"; }
           trap cleanup_keys EXIT
           printf '%s\n' "$ABUILD_PRIVATE_KEY" > "$work/keys/$key_name"
           chmod 600 "$work/keys/$key_name"
