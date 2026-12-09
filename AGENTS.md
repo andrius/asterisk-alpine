@@ -167,7 +167,7 @@ duplicate uploads that shadow the completed copies and every download 404s.
 ### APKINDEX sentinel (zzz-apkindex-sentinel)
 
 Cloudsmith's generated `APKINDEX.tar.gz` ends with NO trailing newline, and
-apk-tools 3.0.11 (alpine 3.25 / edge) silently drops the LAST record of such an
+apk-tools 3 (3.0.9 on alpine 3.24, 3.0.11 on 3.25 / edge) silently drops the LAST record of such an
 index. Records sort by name ascending, then version descending, so without a
 countermeasure the hidden record is a real package (asterisk-srtp 14.7.8-r1,
 2026-12-09 - pinned installs of it failed). The fix is an empty noarch package,

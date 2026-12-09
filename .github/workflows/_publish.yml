@@ -170,11 +170,20 @@ jobs:
         run: |
           set -uo pipefail
 
-          rc=0
-          sh scripts/check-index-sentinel.sh "$ALPINE_VERSION" || rc=$?
+          # Retry a fetch/read error (exit 2): curl --retry misses connection
+          # resets and TLS errors, and one of those must not fail the publish.
+          for try in 1 2 3; do
+            rc=0
+            sh scripts/check-index-sentinel.sh "$ALPINE_VERSION" || rc=$?
+            [ "$rc" -eq 2 ] || break
+            echo "::warning::index fetch/read failed (try $try/3)"
+            sleep 20
+          done
           case "$rc" in
             0) echo "sentinel present - nothing to do"; exit 0 ;;
+            1) ;;
             2) echo "::error::index fetch/read failed - not publishing the sentinel"; exit 1 ;;
+            *) echo "::error::index checker exited $rc"; exit 1 ;;
           esac
           echo "sentinel missing - building and pushing it"
 
@@ -200,6 +209,7 @@ jobs:
           cleanup_keys() { sudo rm -rf "$work"; }
           trap cleanup_keys EXIT
           printf '%s\n' "$ABUILD_PRIVATE_KEY" > "$work/keys/$key_name"
+          unset ABUILD_PRIVATE_KEY
           chmod 600 "$work/keys/$key_name"
           openssl rsa -in "$work/keys/$key_name" -pubout \
             -out "$work/keys/$key_name.pub" 2>/dev/null
@@ -227,6 +237,8 @@ jobs:
               chown -R builder:abuild /home/builder/.abuild /home/builder/main /home/builder/packages
               su builder -c "cd /home/builder/main/sentinel && abuild -r"
             '
+          # The key is not needed past the build: drop it before push and poll.
+          sudo rm -rf "$work/keys"
 
           apk_file=$(find "$work/out" -name 'zzz-apkindex-sentinel-*.apk' -type f | head -n 1)
           [ -n "$apk_file" ] || { echo "::error::sentinel .apk was not produced"; exit 1; }

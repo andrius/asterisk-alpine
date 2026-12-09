@@ -2,7 +2,7 @@
 # Check that the published APKINDEX is not hiding its last record.
 #
 # Why: Cloudsmith generates APKINDEX.tar.gz WITHOUT a trailing newline and
-# apk-tools 3.0.11 silently drops the LAST record of such an index. Records
+# apk-tools 3 (3.0.9 and 3.0.11) silently drops the LAST record of such an index. Records
 # are sorted by package name ascending, then version descending, so the
 # hidden record is the lowest version of the alphabetically last name
 # (asterisk-srtp 14.7.8-r1 on 2026-12-09). The fix is a sentinel package
