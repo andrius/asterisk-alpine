@@ -24,6 +24,7 @@ RUN apk add --no-cache \
       "asterisk@andrius-asterisk=~22.8" \
       "asterisk-sample-config@andrius-asterisk=~22.8" \
       "asterisk-opus@andrius-asterisk=~22.8" \
+      "asterisk-srtp@andrius-asterisk=~22.8" \
  && asterisk -V
 
 # SIP/PJSIP signalling, ARI/HTTP, and a small RTP media range.
