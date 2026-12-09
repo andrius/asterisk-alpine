@@ -3,8 +3,11 @@ name: publish
 # Cloudsmith-only publisher: download the built APKs and push them to the
 # Open-Source Cloudsmith repo asterisk/alpine as Alpine distribution
 # alpine/$ALPINE_VERSION (e.g. v3.25, v3.24 or edge). Cloudsmith owns indexing, signing,
-# CDN and retention - so there is no APKINDEX build, no signing key, and no
-# GitHub Pages deploy.
+# CDN and retention - so there is no APKINDEX build and no GitHub Pages deploy.
+# The abuild signing key is used for exactly one thing: building the
+# zzz-apkindex-sentinel noarch package (last step) when the check says the
+# published index is missing it (apk-tools 3 drops the last record of
+# Cloudsmith's newline-less APKINDEX - see buildchain/index-sentinel/APKBUILD).
 
 on:
   workflow_call:
@@ -14,6 +17,10 @@ on:
         type: string
     secrets:
       CLOUDSMITH_API_KEY:
+        required: true
+      ABUILD_PRIVATE_KEY:
+        required: true
+      ABUILD_KEY_NAME:
         required: true
 
 jobs:
@@ -26,13 +33,17 @@ jobs:
       CLOUDSMITH_REPO: alpine
     steps:
       - name: Check out the prune script
-        # This job otherwise only consumes build artifacts, but the post-publish
-        # prune step needs scripts/prune-git-snapshots.sh from the repo. Sparse
-        # checkout keeps it to just that path. Runs first so download-artifact's
-        # _artifacts/ tree (added afterwards) is untouched.
+        # This job otherwise only consumes build artifacts, but two steps need
+        # repo files: the post-publish prune (scripts/prune-git-snapshots.sh)
+        # and the APKINDEX sentinel (scripts/check-index-sentinel.sh plus the
+        # buildchain/index-sentinel APKBUILD). Sparse checkout keeps it to
+        # just those paths. Runs first so download-artifact's _artifacts/ tree
+        # (added afterwards) is untouched.
         uses: actions/checkout@v7
         with:
-          sparse-checkout: scripts
+          sparse-checkout: |
+            scripts
+            buildchain/index-sentinel
           sparse-checkout-cone-mode: false
       - name: Collect built APKs
         uses: actions/download-artifact@v8
@@ -139,3 +150,131 @@ jobs:
         run: |
           KEEP="$KEEP_GIT_SNAPSHOTS" \
             sh scripts/prune-git-snapshots.sh
+      - name: Publish the APKINDEX sentinel (only when missing)
+        # Cloudsmith's APKINDEX ends with no trailing newline and apk-tools 3
+        # silently drops the LAST record of such an index. Without a sentinel
+        # that dropped record is a real package (the lowest version of the
+        # alphabetically last name). The fix: an empty noarch package
+        # zzz-apkindex-sentinel that sorts after every asterisk-* name, so IT
+        # is the dropped record. This step:
+        #   exit 0 - every present arch index is safe: nothing to do;
+        #   exit 2 - an index could not be fetched/read: FAIL, push nothing;
+        #   exit 1 - a real package is hidden (or no index): build + push the
+        #            sentinel for this distribution, then poll the checker
+        #            until the freshly indexed record is visible (CDN caching).
+        # The ABUILD key lives ONLY in this step's env and the key files are
+        # removed by the trap - the job never persists them.
+        env:
+          ABUILD_PRIVATE_KEY: ${{ secrets.ABUILD_PRIVATE_KEY }}
+          ABUILD_KEY_NAME: ${{ secrets.ABUILD_KEY_NAME }}
+        run: |
+          set -uo pipefail
+
+          # Retry a fetch/read error (exit 2): curl --retry misses connection
+          # resets and TLS errors, and one of those must not fail the publish.
+          for try in 1 2 3; do
+            rc=0
+            sh scripts/check-index-sentinel.sh "$ALPINE_VERSION" || rc=$?
+            [ "$rc" -eq 2 ] || break
+            echo "::warning::index fetch/read failed (try $try/3)"
+            sleep 20
+          done
+          case "$rc" in
+            0) echo "sentinel present - nothing to do"; exit 0 ;;
+            1) ;;
+            2) echo "::error::index fetch/read failed - not publishing the sentinel"; exit 1 ;;
+            *) echo "::error::index checker exited $rc"; exit 1 ;;
+          esac
+          echo "sentinel missing - building and pushing it"
+
+          # The published distribution alpine/$ALPINE_VERSION maps 1:1 to the
+          # alpine image tag (v3.25 -> 3.25, edge -> edge).
+          case "$ALPINE_VERSION" in
+            v3.*) image="alpine:${ALPINE_VERSION#v}" ;;
+            edge) image=alpine:edge ;;
+            *) echo "::error::unknown distribution: $ALPINE_VERSION"; exit 1 ;;
+          esac
+
+          # Same key-name fallback as scripts/ci-install-signing-key.sh.
+          key_name="${ABUILD_KEY_NAME:-packages@asterisk-alpine.rsa}"
+          work=_sentinel-build
+          rm -rf "$work"
+          mkdir -p "$work/apkbuild" "$work/keys" "$work/out"
+          cp buildchain/index-sentinel/APKBUILD "$work/apkbuild/APKBUILD"
+
+          # Install the real signing key on the host, wipe it when the step
+          # ends (also on failure). sudo: the container chowns the mount to
+          # builder:abuild (uid 1000), which the runner user (uid 1001) cannot
+          # unlink from.
+          cleanup_keys() { sudo rm -rf "$work"; }
+          trap cleanup_keys EXIT
+          printf '%s\n' "$ABUILD_PRIVATE_KEY" > "$work/keys/$key_name"
+          unset ABUILD_PRIVATE_KEY
+          chmod 600 "$work/keys/$key_name"
+          openssl rsa -in "$work/keys/$key_name" -pubout \
+            -out "$work/keys/$key_name.pub" 2>/dev/null
+          chmod 644 "$work/keys/$key_name.pub"
+          # Point abuild (running as builder) at the mounted key, mirroring
+          # the builder containers' abuild.conf.
+          printf 'PACKAGER_PRIVKEY="/home/builder/.abuild/%s"\n' "$key_name" \
+            > "$work/keys/abuild.conf"
+
+          # Build inside alpine:<tag> as a throwaway builder user (abuild
+          # refuses root), mirroring docker/builder.Dockerfile: APKBUILD tree
+          # under /home/builder/main (so abuild sees repo=main) and the key +
+          # output travel through bind mounts only. abuild creates src/ inside
+          # the APKBUILD dir, so that mount is writable.
+          docker run --rm \
+            -e KEY_NAME="$key_name" \
+            -v "$PWD/$work/keys:/home/builder/.abuild" \
+            -v "$PWD/$work/apkbuild:/home/builder/main/sentinel" \
+            -v "$PWD/$work/out:/home/builder/packages" \
+            "$image" sh -eu -c '
+              apk add --no-cache alpine-sdk >/dev/null
+              adduser -D -G abuild builder
+              echo "builder ALL=(ALL) NOPASSWD: ALL" >> /etc/sudoers
+              cp /home/builder/.abuild/$KEY_NAME.pub /etc/apk/keys/
+              chown -R builder:abuild /home/builder/.abuild /home/builder/main /home/builder/packages
+              su builder -c "cd /home/builder/main/sentinel && abuild -r"
+            '
+          # The key is not needed past the build: drop it before push and poll.
+          sudo rm -rf "$work/keys"
+
+          apk_file=$(find "$work/out" -name 'zzz-apkindex-sentinel-*.apk' -type f | head -n 1)
+          [ -n "$apk_file" ] || { echo "::error::sentinel .apk was not produced"; exit 1; }
+          echo "built: $apk_file"
+
+          # Same command shape as push_one above (retry + --republish), but
+          # WITH sync-wait: the push is the gate the poll below depends on.
+          dist="alpine/$ALPINE_VERSION"
+          attempt=0
+          until cloudsmith push alpine \
+              "$CLOUDSMITH_OWNER/$CLOUDSMITH_REPO/$dist" \
+              "$apk_file" --republish; do
+            attempt=$((attempt + 1))
+            if [ "$attempt" -ge 3 ]; then
+              echo "::error::FAILED after $attempt tries: $apk_file" >&2
+              exit 1
+            fi
+            echo "::warning::push failed (try $attempt/3), retrying: $(basename "$apk_file")" >&2
+            sleep "$((attempt * 10))"
+          done
+          echo "pushed: $(basename "$apk_file")"
+
+          # The CDN may still serve a cached index; poll until the checker
+          # sees the sentinel (or give up).
+          deadline=$(( $(date +%s) + 900 ))
+          while :; do
+            poll_rc=0
+            sh scripts/check-index-sentinel.sh "$ALPINE_VERSION" || poll_rc=$?
+            if [ "$poll_rc" -eq 0 ]; then
+              echo "sentinel visible in every present arch index"
+              exit 0
+            fi
+            if [ "$(date +%s)" -ge "$deadline" ]; then
+              echo "::error::sentinel still not visible after 15 min (checker exit $poll_rc)" >&2
+              exit 1
+            fi
+            echo "checker exit $poll_rc - index not updated yet, retrying in 30 s"
+            sleep 30
+          done
