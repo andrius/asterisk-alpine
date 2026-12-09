@@ -46,6 +46,8 @@ jobs:
           # check-alpine-readiness.sh broke discover-alpine on the first real Alpine release.
           bad=$(grep -ohE '\./scripts/[A-Za-z0-9_.-]+\.sh' .github/workflows/*.yml | sort -u | sed 's|^\./||' | xargs git ls-files -s | awk '$1 != "100755" {print $4}')
           [ -z "$bad" ] || { echo "::error::not executable in git (git update-index --chmod=+x): $bad"; exit 1; }
+      - name: APKINDEX sentinel checker fixture tests
+        run: sh scripts/test-check-index-sentinel.sh
       - id: pick
         run: |
           # Alpine bases come from a single source of truth so the matrix, the
