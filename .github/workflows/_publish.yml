@@ -127,7 +127,7 @@ jobs:
           total=$(( ${#SUBS[@]} + ${#MAINS[@]} ))
           echo "Cloudsmith ($dist): pushed=$total (subpackages=${#SUBS[@]} main=${#MAINS[@]})"
       - name: Prune superseded git snapshots (this distribution only)
-        # The git line republishes a fresh 24.0.0_git<date> on every master
+        # The git line republishes a fresh <next-major>_git<date> on every master
         # change; nothing removed the previous one (Cloudsmith retention is a
         # paid feature, 402 on the OSS plan), so snapshots accumulated ~31
         # packages per build. This keeps only the newest per distribution.

@@ -23,7 +23,7 @@ from ten independent APKBUILD directories under `packages/`:
 | `14` | 14.7.8 | frontier (best-effort) | x86_64 |
 | `1.8` | 1.8.32.3 | ancient | x86_64 |
 | `1.6` | 1.6.2.24 | ancient | x86_64 |
-| `git` | 24.0.0_git<date> | master snapshot (best-effort) | x86_64, aarch64 |
+| `git` | 25.0.0_git<date> | master snapshot (best-effort) | x86_64, aarch64 |
 
 Base is **Alpine 3.25** (`ALPINE_VERSION` defaults to `STABLE` from
 `buildchain/alpine-bases.env`); `v3.24` is still built and published during the
