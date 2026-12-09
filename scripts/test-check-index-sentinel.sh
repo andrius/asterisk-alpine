@@ -7,6 +7,9 @@
 # record is a real package (asterisk-srtp 14.7.8-r1 on x86_64, 2026-12-09).
 # The checker passes when every arch index either ends with a newline or ends
 # with the sentinel record.
+# Exit codes: 0 = every present index is safe; 1 = a real package is hidden
+# (or no index at all); 2 = an index could not be fetched or read (an arch is
+# skipped only when its index is truly absent: HTTP 404 or file not found).
 #
 # Run: sh scripts/test-check-index-sentinel.sh   (exit 0 = all cases pass)
 set -u
@@ -82,6 +85,13 @@ expect "one bad arch fails" 1 d6 "aarch64"
 # 7. every arch has the sentinel last
 for a in x86_64 aarch64 armv7 armhf; do mkindex d7 "$a" sentinel; done
 expect "all four arches good" 0 d7
+
+# 8. an index that exists but cannot be read is a fetch error (exit 2), not a
+#    missing arch: it must not be skipped, and the workflow must not push the
+#    sentinel on it (it pushes only on exit 1).
+mkindex d8 x86_64 sentinel
+mkdir -p "$T/d8/main/aarch64" && printf 'not a tarball' > "$T/d8/main/aarch64/APKINDEX.tar.gz"
+expect "unreadable index is exit 2" 2 d8 "aarch64"
 
 [ "$fail" -eq 0 ] && echo "all $pass_count cases passed" && exit 0
 exit 1
