@@ -1,0 +1,26 @@
+# APKINDEX sentinel: an empty noarch package that exists only to be the LAST
+# record of the published index.
+#
+# Why: Cloudsmith generates APKINDEX.tar.gz without a trailing newline and
+# apk-tools 3.0.11 silently drops the LAST record of such an index. Records
+# are sorted by package name ascending, then version descending, so without
+# this package the hidden record is a real one (asterisk-srtp 14.7.8-r1 was
+# invisible to apk on 2026-12-09, breaking pinned installs). "zzz-" sorts
+# after every asterisk-* name, so this record absorbs the drop instead.
+# It is never meant to be installed: _publish.yml builds and pushes it once
+# per distribution, only when scripts/check-index-sentinel.sh reports the
+# published index is missing it. Lives in buildchain/ (not packages/) so the
+# release-detection loops over packages/*/APKBUILD never see it.
+
+pkgname=zzz-apkindex-sentinel
+pkgver=1
+pkgrel=0
+pkgdesc="Empty APKINDEX last-record sentinel (never installed)"
+url="https://github.com/andrius/asterisk-alpine"
+arch="noarch"
+license="MIT"
+options="!check"
+
+package() {
+	mkdir -p "$pkgdir"
+}
