@@ -14,8 +14,8 @@ REPO="https://github.com/asterisk/asterisk.git"
 
 # master's AC_INIT is literally "[master]" (numeric versions only land on
 # release branches), so the base is the next major after the current Standard
-# line. Bump this when Asterisk releases 24 and master moves to 25.
-NEXT_MAJOR="24.0.0"
+# line. Bump this when Asterisk releases 25 and master moves to 26.
+NEXT_MAJOR="25.0.0"
 
 if [ ! -f "$APKBUILD" ]; then
 	echo "ERROR: APKBUILD not found: $APKBUILD" >&2
