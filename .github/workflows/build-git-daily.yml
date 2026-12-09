@@ -135,4 +135,6 @@ jobs:
 
           git add buildchain/versions.mk
           git commit -m "git line: pin master snapshot [skip ci]"
+          # main may have moved while the build ran; the checkout is the run's start commit.
+          git pull --rebase origin main
           git push
