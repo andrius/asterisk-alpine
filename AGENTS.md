@@ -164,6 +164,22 @@ Cloudsmith owns indexing, signing (its own key, fingerprint
 `alpine/v3.24` and `alpine/edge`. Publishing uses `--republish`; without it, re-runs create failed
 duplicate uploads that shadow the completed copies and every download 404s.
 
+### APKINDEX sentinel (zzz-apkindex-sentinel)
+
+Cloudsmith's generated `APKINDEX.tar.gz` ends with NO trailing newline, and
+apk-tools 3.0.11 (alpine 3.25 / edge) silently drops the LAST record of such an
+index. Records sort by name ascending, then version descending, so without a
+countermeasure the hidden record is a real package (asterisk-srtp 14.7.8-r1,
+2026-12-09 - pinned installs of it failed). The fix is an empty noarch package,
+`zzz-apkindex-sentinel`, that sorts after every `asterisk-*` name and therefore
+absorbs the drop; it lives in `buildchain/index-sentinel/` (not `packages/`, so
+the release-detection loops over `packages/*/APKBUILD` never see it) and is
+never meant to be installed. `_publish.yml` runs
+`scripts/check-index-sentinel.sh` per distribution: exit 0 (safe / sentinel
+present) pushes nothing, exit 2 (index unfetchable or unreadable) fails the
+publish, exit 1 (a real package hidden) builds and pushes the sentinel once,
+then polls the checker until it is visible.
+
 > GitHub Pages (`apk.andrius.mobi`, `abuild`-signed) was the previous registry;
 > retired 2026-07 in favour of Cloudsmith.
 
