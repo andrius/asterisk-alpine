@@ -6,8 +6,8 @@
 # Best-effort only: master drifts and the musl patches below may stop applying.
 # Maintainer: Andrius Kairiukstis <k@c0.lt>
 pkgname=asterisk
-pkgver=24.0.0_git20261209
-_gitrev=ec6a52168ca50077f9853f6efc3ce2ad33bb2d30
+pkgver=25.0.0_git20261210
+_gitrev=b02d48fc8b6bbbbc645bc878f2a0742e821b182b
 pkgrel=1
 pkgdesc="Modular Open Source PBX System (master/git snapshot)"
 pkgusers="asterisk"
@@ -202,7 +202,7 @@ sound_en() {
 	chown -R asterisk:asterisk "$subpkgdir"/usr/share/asterisk
 }
 sha512sums="
-b32bdf1d79f07bd62405ef488d7fe3f9a2640775dd6345b79d621c7b3579ff64e19be4a224fa1343b0552bb7188dc0e50113eaf74d06935fb6dda26944930e4e  asterisk-24.0.0_git20261209.tar.gz
+667e48ec94bf559ec075d6f9be42b8c86975d2a03e6c0e0b52c947f202e1f358ae269c1530ebaff551d8278a53615e4eae33041f1a7b32d3f78ef13e2f16a5a2  asterisk-25.0.0_git20261210.tar.gz
 771237ba6d42ab62d914f2702234b23fd0bc8c22f2aa33b0e745c9170163c8046f6d48ecb299faab3d6fb397f1aa046421083c3cc88510c9779861c522f357dd  10-musl-mutex-init.patch
 0fae11b42894ab3d405bc50e9275b9084712b482fbf9b4259ea938667fc5cbe413655f3ff83da0f607151bb2b6e49c2f741b5ada6944dbb478f076ef8d86380a  20-musl-astmm-fix.patch
 a51e9b3c7f6f6504775b997bdb41aab025ee15fae8e645280ebf981df9a6da9b61e0fa8297d44e361dd2c9735b7f3e7eba1addcf911350c79b94fb08ffad1e5a  40-asterisk-cdefs.patch
