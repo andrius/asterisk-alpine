@@ -162,14 +162,16 @@ package() {
 
 	make DESTDIR="$pkgdir" install-headers
 
-	install -d "$pkgdir"/var/run/asterisk
+	# make install creates /var/run/asterisk; abuild >= 3.19 rejects /var/run
+	rm -rf "$pkgdir"/var/run
+	install -d "$pkgdir"/run/asterisk
 
 	install -m755 -D "$srcdir"/$pkgname.initd "$pkgdir"/etc/init.d/$pkgname
 	install -m644 -D "$srcdir"/$pkgname.confd "$pkgdir"/etc/conf.d/$pkgname
 	install -m644 -D "$srcdir"/$pkgname.logrotate \
 		"$pkgdir"/etc/logrotate.d/$pkgname
 
-	chown -R asterisk:asterisk "$pkgdir"/var/*/asterisk
+	chown -R asterisk:asterisk "$pkgdir"/var/*/asterisk "$pkgdir"/run/asterisk
 	chown -R asterisk:asterisk "$pkgdir"/etc/asterisk
 	chmod -R u=rwX,g=rX,o= "$pkgdir"/etc/asterisk
 }
