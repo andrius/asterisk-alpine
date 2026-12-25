@@ -46,6 +46,7 @@ echo "[3/5] version check: '${REPORTED}'"
 VER_REPORTED=$(printf '%s' "$VER" | sed -E 's/_(alpha|beta|rc)/-\1/')
 case "$REPORTED" in
     *"$VER_REPORTED"*) ;;  # 22.10.1 matches "Asterisk 22.10.1"; certified matches via the cert label handled by caller
+    *UNKNOWN__*) echo "FAIL: asterisk -V reports no version (got '${REPORTED}')"; exit 3 ;;
     *)
         # Certified reports "certified-22.8-cert3" not the pkgver 22.8.0.3;
         # accept if the version was passed in a relaxed form.

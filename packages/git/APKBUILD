@@ -88,6 +88,9 @@ builddir="$srcdir/asterisk-$_gitrev"
 prepare() {
 	default_prepare
 
+	# The GitHub archive has no .git, so make_version would report UNKNOWN.
+	echo "GIT-master-$(echo "$_gitrev" | cut -c1-7)" > .version
+
 	# asteriskssl uses dlsym(RTLD_NEXT) for libssl symbols, so --no-as-needed.
 	sed -i -e 's/ASTSSL_LIBS:=$(OPENSSL_LIB)/ASTSSL_LIBS:=-Wl,--no-as-needed $(OPENSSL_LIB) -Wl,--as-needed/g' main/Makefile
 }
