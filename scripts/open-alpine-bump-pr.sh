@@ -4,9 +4,11 @@
 #
 # Args: <new> <stable>
 #   new    - vX.Y, the newly detected release (becomes STABLE)
-#   stable - vX.Y, the current STABLE (becomes PREVIOUS for the overlap window)
+#   stable - vX.Y, the current STABLE (prepended to PREVIOUS; the releases
+#            already listed there stay until their upstream end of life)
 #
-# Edits buildchain/alpine-bases.env (STABLE=<new>, PREVIOUS=<stable>), commits
+# Edits buildchain/alpine-bases.env (STABLE=<new>, PREVIOUS="<stable> <old list>"),
+# commits
 # to branch alpine-bump-<new>, force-pushes, and opens a DRAFT PR if one does
 # not already exist for that branch. The PR is informational: the validation
 # build already ran in the discover-alpine workflow, so this PR is NOT expected
@@ -29,7 +31,7 @@ BRANCH="alpine-bump-${NEW}"
 
 if [ "$DRY_RUN" = 1 ]; then
   echo "+ sed -i \"s|^STABLE=.*|STABLE=$NEW|\" buildchain/alpine-bases.env"
-  echo "+ sed -i \"s|^PREVIOUS=.*|PREVIOUS=$STABLE|\" buildchain/alpine-bases.env"
+  echo "+ sed -i \"s|^PREVIOUS=.*|PREVIOUS=\\\"$STABLE <old PREVIOUS>\\\"|\" buildchain/alpine-bases.env"
   echo "+ git checkout -B $BRANCH"
   echo "+ git commit buildchain/alpine-bases.env"
   echo "+ git fetch origin $BRANCH:refs/remotes/origin/$BRANCH (ground the lease)"
@@ -38,9 +40,15 @@ if [ "$DRY_RUN" = 1 ]; then
   exit 0
 fi
 
-# Edit the single source of truth.
+# Edit the single source of truth. The old STABLE joins the front of PREVIOUS
+# (quoted or bare in the file; may be empty); what is already listed stays.
+old_prev=$(sed -n 's/^PREVIOUS=//p' buildchain/alpine-bases.env | tr -d '"')
 sed -i "s|^STABLE=.*|STABLE=$NEW|" buildchain/alpine-bases.env
-sed -i "s|^PREVIOUS=.*|PREVIOUS=$STABLE|" buildchain/alpine-bases.env
+if [ -n "$old_prev" ]; then
+  sed -i "s|^PREVIOUS=.*|PREVIOUS=\"$STABLE $old_prev\"|" buildchain/alpine-bases.env
+else
+  sed -i "s|^PREVIOUS=.*|PREVIOUS=\"$STABLE\"|" buildchain/alpine-bases.env
+fi
 echo "buildchain/alpine-bases.env -> $(grep -E '^(STABLE|PREVIOUS)=' buildchain/alpine-bases.env | tr '\n' ' ')"
 
 git config user.name "github-actions[bot]"
@@ -50,7 +58,7 @@ git add buildchain/alpine-bases.env
 if git diff --cached --quiet; then
   echo "No change ($BRANCH already carries this edit)."
 else
-  git commit -m "Alpine $NEW: set STABLE=$NEW, PREVIOUS=$STABLE (auto-detected)"
+  git commit -m "Alpine $NEW: set STABLE=$NEW, prepend it to PREVIOUS (auto-detected)"
 fi
 # Ground the force-with-lease lease in the remote tip (same fix as
 # discover-releases, PR #49): actions/checkout fetches only the triggering
@@ -74,11 +82,11 @@ title="Alpine $NEW: migrate buildchain (draft)"
 body=$(cat <<EOF
 Auto-generated DRAFT PR from the discover-alpine.yml workflow.
 
-Alpine $NEW was detected upstream; this sets STABLE=$NEW and PREVIOUS=$STABLE in buildchain/alpine-bases.env.
+Alpine $NEW was detected upstream; this sets STABLE=$NEW and prepends $STABLE to PREVIOUS (the releases already listed stay until their upstream end of life) in buildchain/alpine-bases.env.
 
 DRAFT - do not merge until the failure frontier is reviewed. The validation build (modern tier on $NEW) ran in the detect workflow; the linked issue and run show which lines built and which broke. Fix the per-line musl/OpenSSL/gcc breakage here, then promote out of draft.
 
-Merging makes the suite build + publish on $NEW while keeping $STABLE during the overlap window. The consumer (andrius/asterisk) follows automatically via alpine-sync.yml.
+Merging makes the suite build + publish on $NEW while keeping $STABLE and the older PREVIOUS releases. The consumer (andrius/asterisk) follows automatically via alpine-sync.yml.
 EOF
 )
 pr_url=$(gh pr create --draft --base main --head "$BRANCH" --title "$title" --body "$body")

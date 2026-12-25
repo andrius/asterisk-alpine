@@ -65,10 +65,10 @@ A new stable Alpine release **$NEW** is available upstream; this suite pins **$S
 
 This issue is a heads-up only - the migration is a human job (the per-line musl/OpenSSL/gcc breakage a new base causes is not known until it builds):
 
-1. **asterisk-alpine** (this repo): in buildchain/alpine-bases.env set STABLE=$NEW and PREVIOUS=$STABLE.
+1. **asterisk-alpine** (this repo): in buildchain/alpine-bases.env set STABLE=$NEW and prepend $STABLE to PREVIOUS (the releases already listed stay).
 2. Build all lines on $NEW on a branch; fix breakage per the failure frontier.
 3. Publish to the new Cloudsmith alpine/$NEW distribution. The consumer (andrius/asterisk) follows automatically via alpine-sync.yml.
-4. Merge; retire PREVIOUS (empty it) when the old base is no longer needed.
+4. Merge; drop a release from PREVIOUS once it is past its upstream end of life (https://alpinelinux.org/releases/).
 
 Source: https://dl-cdn.alpinelinux.org/alpine/
 Detected by the discover-alpine.yml workflow. This issue auto-closes once STABLE tracks $NEW.

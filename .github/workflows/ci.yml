@@ -48,15 +48,18 @@ jobs:
           [ -z "$bad" ] || { echo "::error::not executable in git (git update-index --chmod=+x): $bad"; exit 1; }
       - name: APKINDEX sentinel checker fixture tests
         run: sh scripts/test-check-index-sentinel.sh
+      - name: Alpine bases tests
+        run: sh scripts/test-alpine-bases.sh
       - id: pick
         run: |
           # Alpine bases come from a single source of truth so the matrix, the
           # publish job and discover-alpine.yml never drift (see buildchain/
-          # alpine-bases.env). PUBLISH_BASES = STABLE + PREVIOUS (overlap window).
+          # alpine-bases.env). PUBLISH_BASES = STABLE + every PREVIOUS release.
           . ./buildchain/alpine-bases.env
           [ -n "$STABLE" ] || { echo "::error::STABLE not set in alpine-bases.env"; exit 1; }
           # -c (compact): $GITHUB_OUTPUT rejects multi-line name=value.
-          PUBLISH_BASES=$(printf '%s\n%s\n' "$STABLE" "$PREVIOUS" | sed '/^$/d' | jq -R . | jq -sc .)
+          # shellcheck disable=SC2086 # word-split the PREVIOUS release list
+          PUBLISH_BASES=$(printf '%s\n' $STABLE $PREVIOUS | jq -R . | jq -sc .)
 
           EVENT='${{ github.event_name }}'
           INPUT_TIER='${{ github.event.inputs.tier }}'
@@ -115,8 +118,8 @@ jobs:
 
           INCLUDE=$(jq -cn --argjson a "$NATIVE" --argjson b "$ARM32" --argjson c "$GITLINES" --argjson d "$ANCIENT" '$a + $b + $c + $d')
           # Cross-product the line x arch set with the publishable bases so the
-          # whole suite builds on STABLE every run and on PREVIOUS during an
-          # overlap window. With PREVIOUS empty (today) this is a single base.
+          # whole suite builds on STABLE and on every PREVIOUS release; a
+          # release stays in PREVIOUS until its upstream end of life.
           INCLUDE=$(echo "$INCLUDE" | jq -c --argjson bases "$PUBLISH_BASES" '[ $bases[] as $b | .[] | . + {alpine_version:$b} ]')
           {
             echo "matrix={\"include\":$INCLUDE}"
