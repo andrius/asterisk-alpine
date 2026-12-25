@@ -46,6 +46,8 @@ for f in $(grep -l '^  schedule:' ./*.yml); do
     echo "$job" | grep -q "^    uses: ./.github/workflows/$shared\$" || bad "$f: notify-failure does not call $shared"
     echo "$job" | grep -q '^    secrets: inherit$' || bad "$f: notify-failure does not pass the secrets"
 done
+# allow_fail keeps a run green, so failure() never fires for that leg.
+grep -q '^      allow_fail: true' build-edge.yml && bad "build-edge.yml: hides the failure of a released Asterisk line"
 [ "$count" -ge 5 ] || bad "only $count scheduled workflows found, expected at least 5"
 
 [ "$fail" -eq 0 ] && echo "ok   $count scheduled workflows report their failures"

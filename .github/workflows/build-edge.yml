@@ -42,12 +42,13 @@ jobs:
       arch: ${{ matrix.arch }}
       runner: ${{ matrix.runner }}
       platform: ''
-      allow_fail: true
+      allow_fail: ${{ matrix.line == 'git' }}   # master is volatile; 22 and 23 must report
       alpine_version: edge
     secrets: inherit
 
   publish:
     needs: build
+    if: ${{ !cancelled() }}   # one broken line must not hold back the others
     uses: ./.github/workflows/_publish.yml
     with:
       alpine_version: edge

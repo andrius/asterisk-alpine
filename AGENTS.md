@@ -153,7 +153,8 @@ the local `make` flow only produces a local `repository/` tree.
 - `ci.yml` - reads publish bases (`STABLE` / `PREVIOUS`) from
   `buildchain/alpine-bases.env`. Modern tier on push/PR; full tier
   weekly (Mon) and on dispatch. Ancient 1.6/1.8 gate every run (x86_64).
-- `build-edge.yml` - `alpine_version: edge`, daily canary, `allow_fail`.
+- `build-edge.yml` - `alpine_version: edge`, daily canary. `allow_fail` for `git`
+  only; `publish` still ships the lines that did build.
 - `build-git-daily.yml` - daily; skips when upstream `master` still matches the
   `_gitrev` pinned in `packages/git/APKBUILD`, then commits the new pin.
 - `discover-releases.yml` - daily upstream poll, opens a version-bump PR.
