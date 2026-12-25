@@ -1,9 +1,10 @@
 name: build-edge
 
-# Weekly canary: build + smoke-test the newest Asterisk lines - LTS 22, dev 23,
+# Daily canary: build + smoke-test the newest Asterisk lines - LTS 22, dev 23,
 # git (master) - on Alpine EDGE for x86_64 + aarch64. Surfaces musl / toolchain
-# / base-image breakage on edge before it ships in stable Alpine. Implements #8
-# (absorbs #4 Stage 3, git edge).
+# / base-image breakage on edge before it ships in stable Alpine. Daily, not
+# weekly, because an edge library update breaks the published edge packages
+# until they are rebuilt. Implements #8 (absorbs #4 Stage 3, git edge).
 #
 # PUBLISHED: the `publish` job below pushes these to the Cloudsmith `alpine/edge`
 # distribution, installable via the @andrius-asterisk-edge pin tag (README).
@@ -13,7 +14,7 @@ name: build-edge
 
 on:
   schedule:
-    - cron: "43 4 * * 1"   # weekly Mon ~04:43 UTC
+    - cron: "43 4 * * *"   # daily ~04:43 UTC, off the round hour
   workflow_dispatch:
 
 permissions:
