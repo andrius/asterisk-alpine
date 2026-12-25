@@ -26,8 +26,9 @@ from ten independent APKBUILD directories under `packages/`:
 | `git` | 25.0.0_git<date> | master snapshot (best-effort) | x86_64, aarch64 |
 
 Base is **Alpine 3.25** (`ALPINE_VERSION` defaults to `STABLE` from
-`buildchain/alpine-bases.env`); `v3.24` is still built and published during the
-overlap window (`PREVIOUS`). The newest lines (22, 23, git) are additionally
+`buildchain/alpine-bases.env`); every release listed in `PREVIOUS` there is
+also built and published until its upstream end of life (currently v3.24,
+v3.23 and v3.22). The newest lines (22, 23, git) are additionally
 built against **Alpine edge** as a canary.
 
 > Each line is self-contained: its own `APKBUILD`, its own musl patch set, its
@@ -160,8 +161,10 @@ the local `make` flow only produces a local `repository/` tree.
 - `_build.yml` / `_publish.yml` - reusable workflows both callers share.
 
 Cloudsmith owns indexing, signing (its own key, fingerprint
-`25B0C9A992BE0CEF`), CDN and retention. Distributions: `alpine/v3.25`,
-`alpine/v3.24` and `alpine/edge`. Publishing uses `--republish`; without it, re-runs create failed
+`25B0C9A992BE0CEF`), CDN and retention. Every supported Alpine release is
+published until its upstream end of life - `alpine/v3.25`, `alpine/v3.24`,
+`alpine/v3.23`, `alpine/v3.22` and `alpine/edge` today, as listed in
+`buildchain/alpine-bases.env`. Publishing uses `--republish`; without it, re-runs create failed
 duplicate uploads that shadow the completed copies and every download 404s.
 
 ### APKINDEX sentinel (zzz-apkindex-sentinel)
