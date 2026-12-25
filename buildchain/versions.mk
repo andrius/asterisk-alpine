@@ -21,11 +21,11 @@
 # Reference date: 2026-07-05. See ROADMAP.md.
 
 # ---- BUILT GREEN on Alpine 3.24 (verified: asterisk -V) ----
-24       24.0.0_rc2          3.24   target   tbd:rc-until-ga
-23       23.5.0              3.24   target   ok
-22-cert  22.8-cert3          3.24   target   ok:pgsql,ldap,prometheus-subpkgs-omitted
-22       22.10.1             3.24   target   ok
-20       20.20.1             3.24   target   ok
+24       24.0.0              3.25   target   ok
+23       23.6.0              3.25   target   ok
+22-cert  22.8-cert6          3.25   target   ok:pgsql,ldap,prometheus-subpkgs-omitted
+22       22.12.0             3.25   target   ok
+20       20.22.0             3.25   target   ok
 18       18.26.4             3.24   target   ok:pgsql,ldap,prometheus-subpkgs-omitted
 16       16.30.1             3.24   target   ok
 

@@ -13,11 +13,11 @@ from ten independent APKBUILD directories under `packages/`:
 
 | Line | pkgver | Tier | Arches |
 |---|---|---|---|
-| `24` | 24.0.0_rc2 | modern (next LTS; RCs until GA, apk spells `-rc2` as `_rc2`) | x86_64, aarch64, armv7, armhf |
-| `23` | 23.5.0 | modern (current) | x86_64, aarch64, armv7, armhf |
-| `22` | 22.10.1 | modern (LTS) | x86_64, aarch64, armv7, armhf |
-| `22-cert` | 22.8.0.3 | modern (certified) | x86_64, aarch64, armv7, armhf |
-| `20` | 20.20.1 | modern | x86_64, aarch64 |
+| `24` | 24.0.0 | modern (newest LTS; apk spells a release candidate `-rc2` as `_rc2`) | x86_64, aarch64, armv7, armhf |
+| `23` | 23.6.0 | modern (current) | x86_64, aarch64, armv7, armhf |
+| `22` | 22.12.0 | modern (LTS) | x86_64, aarch64, armv7, armhf |
+| `22-cert` | 22.8.0.6 | modern (certified) | x86_64, aarch64, armv7, armhf |
+| `20` | 20.22.0 | modern | x86_64, aarch64 |
 | `18` | 18.26.4 | legacy (EOL LTS) | x86_64, aarch64 |
 | `16` | 16.30.1 | legacy (EOL LTS) | x86_64, aarch64 |
 | `14` | 14.7.8 | frontier (best-effort) | x86_64 |
@@ -89,14 +89,13 @@ status note (which subpackages are omitted, which patches a line needs, module
 counts for the ancient lines). `make list` renders it. Its status notes are the
 best summary of *why* a line looks the way it does.
 
-> **It is hand-maintained, and nothing keeps it in sync.** No workflow or script
-> writes it - `build-git-daily.yml` and `scripts/discover-releases.sh` bump
-> `packages/<line>/APKBUILD` only. **The APKBUILDs are the source of truth for
-> versions**; `versions.mk` is a status/display file that drifts. The `git` row
-> is stale by construction, since that line is re-pinned daily. Two known
-> mismatches that are *not* drift: `22-cert` is `22.8-cert3` here (upstream
-> naming) but `22.8.0.3` as a pkgver (apk-sortable), and the `git` row lags the
-> current snapshot.
+> **It is hand-maintained, except for the `git` row**, which
+> `build-git-daily.yml` rewrites with every new pin. `scripts/discover-releases.sh`
+> bumps `packages/<line>/APKBUILD` only, so the other rows fall behind until
+> someone edits them. **The APKBUILDs are the source of truth for versions**;
+> `versions.mk` is a status/display file. One mismatch is *not* drift: `22-cert`
+> is `22.8-cert6` here (upstream naming) but `22.8.0.6` as a pkgver
+> (apk-sortable).
 
 ### Groups
 
