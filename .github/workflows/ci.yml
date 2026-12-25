@@ -46,6 +46,8 @@ jobs:
           # check-alpine-readiness.sh broke discover-alpine on the first real Alpine release.
           bad=$(grep -ohE '\./scripts/[A-Za-z0-9_.-]+\.sh' .github/workflows/*.yml | sort -u | sed 's|^\./||' | xargs git ls-files -s | awk '$1 != "100755" {print $4}')
           [ -z "$bad" ] || { echo "::error::not executable in git (git update-index --chmod=+x): $bad"; exit 1; }
+      - name: Scheduled workflows report their failures
+        run: sh scripts/test-notify-failure.sh
       - name: APKINDEX sentinel checker fixture tests
         run: sh scripts/test-check-index-sentinel.sh
       - id: pick
@@ -346,4 +348,11 @@ jobs:
     uses: ./.github/workflows/announce-releases.yml
     with:
       versions: ${{ needs.detect-bumps.outputs.versions }}
+    secrets: inherit
+
+  notify-failure:
+    # PR breakage is the author's business in the PR UI, not the alert chat.
+    needs: [setup, build, frontier, publish, notify-blog, notify-consumer, detect-bumps, announce]
+    if: failure() && github.event_name != 'pull_request'
+    uses: ./.github/workflows/_notify-failure.yml
     secrets: inherit

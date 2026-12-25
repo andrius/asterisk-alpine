@@ -51,3 +51,9 @@ jobs:
     with:
       alpine_version: edge
     secrets: inherit
+
+  notify-failure:
+    needs: [build, publish]
+    if: failure()
+    uses: ./.github/workflows/_notify-failure.yml
+    secrets: inherit

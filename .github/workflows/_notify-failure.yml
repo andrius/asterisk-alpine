@@ -1,0 +1,30 @@
+name: notify-failure
+
+# Failure alert for the scheduled workflows (ci, build-edge, build-git-daily,
+# discover-releases, discover-alpine): each calls this as its last job on
+# failure(), so a red run reaches a human instead of sitting unnoticed.
+# Posts to the private alert chat, which is separate from
+# vars.TELEGRAM_CHAT_ID - that one is the public release channel and must not
+# receive build failures. Both secrets may be unset: the action skips with a
+# warning instead of failing.
+
+on:
+  workflow_call:
+    secrets:
+      TELEGRAM_BOT_TOKEN:
+        required: false
+      TELEGRAM_ALERT_CHAT_ID:
+        required: false
+
+permissions:
+  contents: none
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Post the failure to the alert chat
+        uses: andrius/asterisk/.github/actions/telegram-notify@main
+        with:
+          token: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          chat-id: ${{ secrets.TELEGRAM_ALERT_CHAT_ID }}

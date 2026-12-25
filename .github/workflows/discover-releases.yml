@@ -116,3 +116,9 @@ jobs:
 
           Bumps: $(awk -F'\t' '{ printf "- **%s**: %s -> %s\n", $1, $2, $3 }' /tmp/bumps.tsv)" \
             --base main --head asterisk-new-releases
+
+  notify-failure:
+    needs: [discover]
+    if: failure()
+    uses: ./.github/workflows/_notify-failure.yml
+    secrets: inherit
