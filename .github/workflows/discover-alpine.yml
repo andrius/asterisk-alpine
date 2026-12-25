@@ -16,8 +16,8 @@ name: discover-alpine
 #         base is expected to break some lines; that red/green IS the failure
 #         frontier). Does NOT publish. Skipped while readiness is false - the
 #         daily run retries it for free once upstream catches up.
-#      3. propose    - open a DRAFT PR setting STABLE=<new>/PREVIOUS=<old> in
-#         alpine-bases.env, and open ONE GitHub issue linking the PR + the
+#      3. propose    - open a DRAFT PR setting STABLE=<new> and adding
+#         <old> to PREVIOUS in alpine-bases.env, and open ONE GitHub issue linking the PR + the
 #         validation run. The issue lists what is still being waited on when
 #         readiness is false. Notifies in person; the per-line breakage fixes
 #         stay a human job.

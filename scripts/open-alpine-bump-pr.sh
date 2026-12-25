@@ -8,8 +8,7 @@
 #            already listed there stay until their upstream end of life)
 #
 # Edits buildchain/alpine-bases.env (STABLE=<new>, PREVIOUS="<stable> <old list>"),
-# commits
-# to branch alpine-bump-<new>, force-pushes, and opens a DRAFT PR if one does
+# commits to branch alpine-bump-<new>, force-pushes, and opens a DRAFT PR if one does
 # not already exist for that branch. The PR is informational: the validation
 # build already ran in the discover-alpine workflow, so this PR is NOT expected
 # to re-run CI (a GITHUB_TOKEN-opened PR cannot trigger ci.yml anyway).
@@ -58,7 +57,7 @@ git add buildchain/alpine-bases.env
 if git diff --cached --quiet; then
   echo "No change ($BRANCH already carries this edit)."
 else
-  git commit -m "Alpine $NEW: set STABLE=$NEW, prepend it to PREVIOUS (auto-detected)"
+  git commit -m "Alpine $NEW: set STABLE=$NEW, add $STABLE to PREVIOUS (auto-detected)"
 fi
 # Ground the force-with-lease lease in the remote tip (same fix as
 # discover-releases, PR #49): actions/checkout fetches only the triggering
