@@ -38,6 +38,7 @@ jobs:
       publish: ${{ steps.pick.outputs.publish }}
       tier: ${{ steps.pick.outputs.tier }}
       publish_bases: ${{ steps.pick.outputs.publish_bases }}
+      frontier_base: ${{ steps.pick.outputs.frontier_base }}
     steps:
       - uses: actions/checkout@v7
       - name: Workflow-run scripts are executable in git
@@ -50,15 +51,27 @@ jobs:
         run: sh scripts/test-notify-failure.sh
       - name: APKINDEX sentinel checker fixture tests
         run: sh scripts/test-check-index-sentinel.sh
+      - name: One Alpine release per line
+        run: sh scripts/test-alpine-bases.sh
       - id: pick
         run: |
           # Alpine bases come from a single source of truth so the matrix, the
           # publish job and discover-alpine.yml never drift (see buildchain/
-          # alpine-bases.env). PUBLISH_BASES = STABLE + PREVIOUS (overlap window).
+          # alpine-bases.env). One Alpine release per line: STABLE, or PREVIOUS
+          # for a line listed in PREVIOUS_LINES (it does not build on STABLE).
           . ./buildchain/alpine-bases.env
           [ -n "$STABLE" ] || { echo "::error::STABLE not set in alpine-bases.env"; exit 1; }
-          # -c (compact): $GITHUB_OUTPUT rejects multi-line name=value.
-          PUBLISH_BASES=$(printf '%s\n%s\n' "$STABLE" "$PREVIOUS" | sed '/^$/d' | jq -R . | jq -sc .)
+          if [ -n "$PREVIOUS_LINES" ] && [ -z "$PREVIOUS" ]; then
+            echo "::error::PREVIOUS_LINES='$PREVIOUS_LINES' needs PREVIOUS set in alpine-bases.env"
+            exit 1
+          fi
+          for l in $PREVIOUS_LINES; do
+            [ -d "packages/$l" ] || { echo "::error::PREVIOUS_LINES names '$l' but there is no packages/$l directory"; exit 1; }
+          done
+          # base_of <line>: PREVIOUS for a listed line, STABLE for the rest.
+          base_of() {
+            case " $PREVIOUS_LINES " in *" $1 "*) printf '%s' "$PREVIOUS" ;; *) printf '%s' "$STABLE" ;; esac
+          }
 
           EVENT='${{ github.event_name }}'
           INPUT_TIER='${{ github.event.inputs.tier }}'
@@ -116,15 +129,27 @@ jobs:
             {line:$l, arch:"x86_64", runner:"ubuntu-latest", platform:"", allow_fail:false} ]')
 
           INCLUDE=$(jq -cn --argjson a "$NATIVE" --argjson b "$ARM32" --argjson c "$GITLINES" --argjson d "$ANCIENT" '$a + $b + $c + $d')
-          # Cross-product the line x arch set with the publishable bases so the
-          # whole suite builds on STABLE every run and on PREVIOUS during an
-          # overlap window. With PREVIOUS empty (today) this is a single base.
-          INCLUDE=$(echo "$INCLUDE" | jq -c --argjson bases "$PUBLISH_BASES" '[ $bases[] as $b | .[] | . + {alpine_version:$b} ]')
+          # One Alpine release per entry: PREVIOUS when the line is in
+          # PREVIOUS_LINES, STABLE otherwise.
+          INCLUDE=$(echo "$INCLUDE" | jq -c --arg pl " $PREVIOUS_LINES " --arg stable "$STABLE" --arg previous "$PREVIOUS" '
+            map(. as $e | $e + {alpine_version: (if $pl | contains(" " + $e.line + " ") then $previous else $stable end)})')
+          # Line 14 is built by the frontier job below, not the matrix.
+          FRONTIER_BASE=$(base_of 14)
+          # Publish bases: the releases something in this run is built on,
+          # STABLE first. The frontier line counts too, so its base publishes
+          # when line 14 is on PREVIOUS.
+          USED="$INCLUDE"
+          if [ "$TIER" = "full" ]; then
+            USED=$(echo "$INCLUDE" | jq -c --arg b "$FRONTIER_BASE" '. + [{alpine_version:$b}]')
+          fi
+          # -c (compact): $GITHUB_OUTPUT rejects multi-line name=value.
+          PUBLISH_BASES=$(printf '%s\n%s\n' "$STABLE" "$PREVIOUS" | sed '/^$/d' | jq -R . | jq -sc --argjson used "$USED" '[ .[] as $b | select(any($used[]; .alpine_version == $b)) | $b ]')
           {
             echo "matrix={\"include\":$INCLUDE}"
             echo "publish=$PUBLISH"
             echo "tier=$TIER"
             echo "publish_bases=$PUBLISH_BASES"
+            echo "frontier_base=$FRONTIER_BASE"
           } >> "$GITHUB_OUTPUT"
 
   build:
@@ -159,22 +184,17 @@ jobs:
       - uses: docker/setup-buildx-action@v4
       - name: Install signing key
         run: ./scripts/ci-install-signing-key.sh
-      - name: Resolve stable base
-        id: base
-        run: |
-          . ./buildchain/alpine-bases.env
-          echo "stable=$STABLE" >> "$GITHUB_OUTPUT"
       - name: Make bind-mounted dirs writable by the container builder
         run: |
-          mkdir -p repository/${{ steps.base.outputs.stable }}/main/x86_64
+          mkdir -p repository/${{ needs.setup.outputs.frontier_base }}/main/x86_64
           sudo chmod -R a+rwX packages repository keys
       - name: Attempt build ${{ matrix.line }} (expected to fail)
-        run: make build-${{ matrix.line }} ALPINE_VERSION=${{ steps.base.outputs.stable }}
+        run: make build-${{ matrix.line }} ALPINE_VERSION=${{ needs.setup.outputs.frontier_base }}
       - name: Upload APKs
         uses: actions/upload-artifact@v7
         with:
-          name: apks-${{ steps.base.outputs.stable }}-x86_64-${{ matrix.line }}
-          path: repository/${{ steps.base.outputs.stable }}/main/x86_64/*.apk
+          name: apks-${{ needs.setup.outputs.frontier_base }}-x86_64-${{ matrix.line }}
+          path: repository/${{ needs.setup.outputs.frontier_base }}/main/x86_64/*.apk
           if-no-files-found: ignore
 
   publish:

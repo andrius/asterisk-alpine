@@ -12,15 +12,16 @@ name: discover-alpine
 #         upstream days before either exists; building without the image is
 #         impossible and merging without the distribution would break publish,
 #         so both gate the validate legs.
-#      2. validate  - build the modern tier on the new base (allow_fail: a new
+#      2. validate  - build every line on the new base (allow_fail: a new
 #         base is expected to break some lines; that red/green IS the failure
 #         frontier). Does NOT publish. Skipped while readiness is false - the
 #         daily run retries it for free once upstream catches up.
-#      3. propose    - open a DRAFT PR setting STABLE=<new>/PREVIOUS=<old> in
+#      3. propose    - open a DRAFT PR setting STABLE=<new> in
 #         alpine-bases.env, and open ONE GitHub issue linking the PR + the
 #         validation run. The issue lists what is still being waited on when
 #         readiness is false. Notifies in person; the per-line breakage fixes
-#         stay a human job.
+#         stay a human job - a line that fails validation is moved to
+#         PREVIOUS_LINES with PREVIOUS=<old>, the rest stay on STABLE only.
 #
 # Why validation runs here (not in the PR branch): a PR opened by GITHUB_TOKEN
 # cannot trigger ci.yml (GitHub loop-prevention), so the build is done in this
@@ -80,7 +81,7 @@ jobs:
             '' '${{ needs.discover.outputs.stable }}' '${{ needs.discover.outputs.newest }}'
 
   validate:
-    # New release: probe whether the modern tier builds on the new base. Best
+    # New release: probe whether every line builds on the new base. Best
     # effort on every leg - breakage here is the signal, not a failure.
     # Gated on readiness: without the Docker Hub image the builder cannot even
     # start, and without the Cloudsmith distribution a merged bump could not
@@ -103,6 +104,14 @@ jobs:
           - { line: "23",      arch: aarch64, runner: ubuntu-24.04-arm }
           - { line: "24",      arch: x86_64,  runner: ubuntu-latest }
           - { line: "24",      arch: aarch64, runner: ubuntu-24.04-arm }
+          - { line: "18",      arch: x86_64,  runner: ubuntu-latest }
+          - { line: "18",      arch: aarch64, runner: ubuntu-24.04-arm }
+          - { line: "16",      arch: x86_64,  runner: ubuntu-latest }
+          - { line: "16",      arch: aarch64, runner: ubuntu-24.04-arm }
+          - { line: "14",      arch: x86_64,  runner: ubuntu-latest }
+          - { line: "1.8",     arch: x86_64,  runner: ubuntu-latest }
+          - { line: "1.6",     arch: x86_64,  runner: ubuntu-latest }
+          - { line: "git",     arch: x86_64,  runner: ubuntu-latest }
     uses: ./.github/workflows/_build.yml
     with:
       line: ${{ matrix.line }}

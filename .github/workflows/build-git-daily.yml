@@ -1,7 +1,8 @@
 name: build-git-daily
 
-# Daily build of the Asterisk master ("git") snapshot on the stable Alpine base
-# (from buildchain/alpine-bases.env), SKIPPED when upstream master is unchanged
+# Daily build of the Asterisk master ("git") snapshot on its Alpine base
+# (STABLE, or PREVIOUS when git is listed in PREVIOUS_LINES; from
+# buildchain/alpine-bases.env), SKIPPED when upstream master is unchanged
 # since the last build. Implements #4 (Stage 2) on the reusable-workflow
 # foundation: calls _build.yml + _publish.yml.
 # _publish.yml prunes older _git snapshots from this distribution after pushing
@@ -27,15 +28,19 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       skip: ${{ steps.c.outputs.skip }}
-      alpine_version: ${{ steps.base.outputs.stable }}
+      alpine_version: ${{ steps.base.outputs.base }}
     steps:
       - uses: actions/checkout@v7
-      - name: Resolve stable base
+      - name: Resolve base
         id: base
         run: |
           . ./buildchain/alpine-bases.env
           [ -n "$STABLE" ] || { echo "::error::STABLE not set in alpine-bases.env"; exit 1; }
-          echo "stable=$STABLE" >> "$GITHUB_OUTPUT"
+          # One Alpine release per line: git builds on PREVIOUS when it is
+          # listed in PREVIOUS_LINES (it does not build on STABLE).
+          BASE=$STABLE
+          case " $PREVIOUS_LINES " in *" git "*) BASE=$PREVIOUS ;; esac
+          echo "base=$BASE" >> "$GITHUB_OUTPUT"
       - id: c
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
