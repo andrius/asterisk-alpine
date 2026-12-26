@@ -153,3 +153,9 @@ jobs:
             '${{ steps.pr.outputs.pr_url }}' \
             "$RUN_URL" \
             '${{ needs.discover.outputs.waiting }}'
+
+  notify-failure:
+    needs: [discover, reconcile, validate, propose]
+    if: failure()
+    uses: ./.github/workflows/_notify-failure.yml
+    secrets: inherit

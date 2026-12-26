@@ -138,3 +138,9 @@ jobs:
           # main may have moved while the build ran; the checkout is the run's start commit.
           git pull --rebase origin main
           git push
+
+  notify-failure:
+    needs: [skip-check, build, publish, commit-pin]
+    if: failure()
+    uses: ./.github/workflows/_notify-failure.yml
+    secrets: inherit
