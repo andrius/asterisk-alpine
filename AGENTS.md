@@ -26,14 +26,27 @@ from ten independent APKBUILD directories under `packages/`:
 | `git` | 25.0.0_git<date> | master snapshot (best-effort) | x86_64, aarch64 |
 
 Base is **Alpine 3.25** (`ALPINE_VERSION` defaults to `STABLE` from
-`buildchain/alpine-bases.env`). The Asterisk versions are what this repo
-supports: an older Alpine is built (`PREVIOUS`) only while some line does not
-build on `STABLE`, and is empty today. The newest lines (22, 23, git) are
-additionally built against **Alpine edge** as a canary.
+`buildchain/alpine-bases.env`). The newest lines (22, 23, git) are additionally
+built against **Alpine edge** as a canary.
 
 > Each line is self-contained: its own `APKBUILD`, its own musl patch set, its
 > own subpackage split. Patch drift between lines is expected and normal - do
 > not try to unify them.
+
+## What we support: Asterisk versions, not Alpine releases
+
+Owner's rule (2026-12-26), the same as in `andrius/asterisk`:
+
+1. **Newest release of every Asterisk line, and only that one.** When 22.12.0
+   comes out, 22.11.0 is dropped.
+2. **Alpine is secondary.** Every line is built on the newest stable Alpine
+   (`STABLE`).
+3. **An older Alpine is used for one reason only:** a line does not compile or
+   does not work on the newest one. That line, and no other, goes to
+   `PREVIOUS_LINES` in `buildchain/alpine-bases.env` and is built on `PREVIOUS`.
+
+Do not add or keep an Alpine release because it is still supported upstream.
+`edge` is an early check of the next release, not an extra supported system.
 
 ## Environment Setup
 
