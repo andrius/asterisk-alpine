@@ -26,13 +26,27 @@ from ten independent APKBUILD directories under `packages/`:
 | `git` | 25.0.0_git<date> | master snapshot (best-effort) | x86_64, aarch64 |
 
 Base is **Alpine 3.25** (`ALPINE_VERSION` defaults to `STABLE` from
-`buildchain/alpine-bases.env`); `v3.24` is still built and published during the
-overlap window (`PREVIOUS`). The newest lines (22, 23, git) are additionally
+`buildchain/alpine-bases.env`). The newest lines (22, 23, git) are additionally
 built against **Alpine edge** as a canary.
 
 > Each line is self-contained: its own `APKBUILD`, its own musl patch set, its
 > own subpackage split. Patch drift between lines is expected and normal - do
 > not try to unify them.
+
+## What we support: Asterisk versions, not Alpine releases
+
+Owner's rule (2026-12-26), the same as in `andrius/asterisk`:
+
+1. **Newest release of every Asterisk line, and only that one.** When 22.12.0
+   comes out, 22.11.0 is dropped.
+2. **Alpine is secondary.** Every line is built on the newest stable Alpine
+   (`STABLE`).
+3. **An older Alpine is used for one reason only:** a line does not compile or
+   does not work on the newest one. That line, and no other, goes to
+   `PREVIOUS_LINES` in `buildchain/alpine-bases.env` and is built on `PREVIOUS`.
+
+Do not add or keep an Alpine release because it is still supported upstream.
+`edge` is an early check of the next release, not an extra supported system.
 
 ## Environment Setup
 
@@ -160,8 +174,8 @@ the local `make` flow only produces a local `repository/` tree.
 - `_build.yml` / `_publish.yml` - reusable workflows both callers share.
 
 Cloudsmith owns indexing, signing (its own key, fingerprint
-`25B0C9A992BE0CEF`), CDN and retention. Distributions: `alpine/v3.25`,
-`alpine/v3.24` and `alpine/edge`. Publishing uses `--republish`; without it, re-runs create failed
+`25B0C9A992BE0CEF`), CDN and retention. Distributions: `alpine/v3.25`
+and `alpine/edge`; `alpine/v3.24` stays online but gets no new packages. Publishing uses `--republish`; without it, re-runs create failed
 duplicate uploads that shadow the completed copies and every download 404s.
 
 ### APKINDEX sentinel (zzz-apkindex-sentinel)

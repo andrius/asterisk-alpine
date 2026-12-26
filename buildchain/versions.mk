@@ -2,9 +2,9 @@
 #
 # STRATEGY: every Asterisk version builds on the current stable Alpine base
 # (see buildchain/alpine-bases.env, sourced by ci.yml). When a new Alpine
-# release ships it becomes STABLE and the prior one moves to PREVIOUS for an
-# overlap window - both bases then build every line - until the old one is
-# retired. The deliverable is the failure frontier: which versions survive the
+# release ships it becomes STABLE for every line that builds on it; only a line
+# that does not is kept on the prior release (PREVIOUS_LINES).
+# The deliverable is the failure frontier: which versions survive the
 # modern toolchain (OpenSSL 3, musl, gcc 15) and which break, with the break
 # documented per line. No period-appropriate bases; old versions are attempted
 # on the current base and recorded as build-or-break.

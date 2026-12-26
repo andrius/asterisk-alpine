@@ -65,10 +65,10 @@ A new stable Alpine release **$NEW** is available upstream; this suite pins **$S
 
 This issue is a heads-up only - the migration is a human job (the per-line musl/OpenSSL/gcc breakage a new base causes is not known until it builds):
 
-1. **asterisk-alpine** (this repo): in buildchain/alpine-bases.env set STABLE=$NEW and PREVIOUS=$STABLE.
+1. **asterisk-alpine** (this repo): in buildchain/alpine-bases.env set STABLE=$NEW; a line that does not build there goes to PREVIOUS_LINES with PREVIOUS=$STABLE.
 2. Build all lines on $NEW on a branch; fix breakage per the failure frontier.
 3. Publish to the new Cloudsmith alpine/$NEW distribution. The consumer (andrius/asterisk) follows automatically via alpine-sync.yml.
-4. Merge; retire PREVIOUS (empty it) when the old base is no longer needed.
+4. Merge; retire the old base (empty PREVIOUS and PREVIOUS_LINES) when every line builds on STABLE again.
 
 Source: https://dl-cdn.alpinelinux.org/alpine/
 Detected by the discover-alpine.yml workflow. This issue auto-closes once STABLE tracks $NEW.
@@ -80,7 +80,7 @@ EOF
 Draft PR (buildchain change): $PR_URL"; fi
   if [ -n "$RUN_URL" ]; then body="${body}
 
-Validation build (modern tier on $NEW): $RUN_URL"; fi
+Validation build (every line on $NEW): $RUN_URL"; fi
   # Readiness gate note: when a prerequisite is still missing, the linked run
   # shows validate as skipped - say why, so the issue is self-explanatory.
   if [ -n "$WAITING" ]; then body="${body}
